@@ -163,6 +163,7 @@ button { font: inherit; background: none; border: 0; padding: 10px 0; color: inh
 <footer>
   <span>Made by <a href="https://samerrahman.github.io">Samer Rahman</a></span>
   <a href="https://github.com/samerrahman/whispertex/releases">Releases</a>
+  <span id="downloads" hidden></span>
   <a href="https://github.com/samerrahman/whispertex/blob/main/LICENSE">MIT License</a>
 </footer>
 
@@ -250,6 +251,28 @@ function choose() {
 const chosen = choose();
 document.querySelector(`[data-visual=${chosen}]`).hidden = false;
 visuals[chosen]();
+
+// Total downloads of every release file, from GitHub. Kept for an hour per visitor to stay
+// under GitHub's limit for anonymous requests. Stays hidden if GitHub can't be reached.
+(async () => {
+  let total;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("downloads"));
+    if (Date.now() - saved.at < 3600000) total = saved.total;
+  } catch {}
+  if (total === undefined) {
+    try {
+      const res = await fetch("https://api.github.com/repos/samerrahman/whispertex/releases?per_page=100");
+      if (!res.ok) return;
+      total = (await res.json()).flatMap(r => r.assets).reduce((sum, a) => sum + a.download_count, 0);
+      try { sessionStorage.setItem("downloads", JSON.stringify({ total, at: Date.now() })); } catch {}
+    } catch { return; }
+  }
+  if (!total) return;
+  const el = document.getElementById("downloads");
+  el.textContent = `${total.toLocaleString("en-US")} downloads`;
+  el.hidden = false;
+})();
 </script>
 </body>
 </html>
